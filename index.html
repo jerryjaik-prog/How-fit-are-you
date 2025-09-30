@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Body Function Self-Check</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        /* Define the custom font and background */
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #1E3A8A; /* Deep Blue background */
+            color: #ffffff; /* Global White text */
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        .check-card {
+            transition: transform 0.3s ease-out, box-shadow 0.3s ease-out;
+            background-color: #374151; /* Dark slate color for cards */
+        }
+        .check-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Heart Card Animation: Subtle red pulse glow on hover */
+        @keyframes heart-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); } /* Tailwind red-500 */
+            70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .card-heart:hover {
+            animation: heart-pulse 1.5s infinite;
+        }
+
+        /* Utility class to hide the checks container */
+        .hidden-checks {
+            display: none !important; /* Use !important to override grid layout */
+        }
+    </style>
+</head>
+<body onload="initApp()">
+
+    <!-- --- MAIN APPLICATION CONTENT --- -->
+    <div id="main-content" class="min-h-screen flex flex-col">
+
+        <!-- Header and Language Selector -->
+        <header class="bg-blue-900 shadow-xl p-4 md:p-6 sticky top-0 z-10">
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center">
+                <div class="text-center md:text-left mb-4 md:mb-0">
+                    <h1 id="main-title" class="text-3xl font-extrabold text-yellow-300">Self-Assessment</h1>
+                    <p id="main-subtitle" class="text-sm text-gray-300 mt-1">Quick checks for key body functions. Remember, these are not substitutes for a doctor's visit!</p>
+                </div>
+                
+                <!-- Language Selector -->
+                <div id="language-selector" class="flex space-x-2 p-2 bg-blue-800 rounded-lg">
+                    <button data-lang="en" onclick="translatePage('en')" class="lang-btn px-3 py-1 text-sm font-semibold rounded-md transition duration-150 bg-blue-600 hover:bg-blue-500 ring-4 ring-yellow-400">EN</button>
+                    <button data-lang="ml" onclick="translatePage('ml')" class="lang-btn px-3 py-1 text-sm font-semibold rounded-md transition duration-150 bg-blue-600 hover:bg-blue-500">ML</button>
+                    <button data-lang="ta" onclick="translatePage('ta')" class="lang-btn px-3 py-1 text-sm font-semibold rounded-md transition duration-150 bg-blue-600 hover:bg-blue-500">TA</button>
+                    <button data-lang="hi" onclick="translatePage('hi')" class="lang-btn px-3 py-1 text-sm font-semibold rounded-md transition duration-150 bg-blue-600 hover:bg-blue-500">HI</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-grow max-w-7xl mx-auto px-4 py-8 w-full">
+            
+            <!-- Medical Disclaimer -->
+            <div class="bg-red-800/80 p-4 rounded-xl shadow-inner mb-6 border border-red-500/50">
+                <h2 id="disclaimer-title" class="text-xl font-bold mb-2 text-red-100 flex items-center">
+                    <i class="fa-solid fa-triangle-exclamation mr-2"></i> Important Medical Disclaimer
+                </h2>
+                <p id="disclaimer-text" class="text-sm text-red-200">
+                    These checks are for general awareness only. If you have concerns about your health, please consult a qualified healthcare professional immediately.
+                </p>
+            </div>
+            
+            <!-- Global Toggle Button -->
+            <div class="flex justify-center mb-8">
+                <button id="toggle-checks-button" onclick="toggleAllChecks(this)" 
+                    class="px-8 py-3 bg-yellow-500 text-gray-900 font-bold text-lg rounded-full shadow-xl hover:bg-yellow-400 transition duration-300 transform hover:scale-105">
+                    Show Checks
+                </button>
+            </div>
+
+            <!-- Check Cards Container -->
+            <div id="checks-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden-checks">
+                <!-- Dynamic check cards will be inserted here by JavaScript -->
+            </div>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-gray-900/50 p-4 mt-8 text-center text-gray-400 text-xs">
+            <p id="developer-text">Developed by Jaimon Mathew</p>
+            <p id="footer-text" class="mt-1">©JL Technologies | Cochin</p>
+        </footer>
+
+    </div>
+    <!-- -------------------------------------------------- -->
+
+    <script>
+        // --- DATA & CONFIGURATION ---
+        let currentLang = 'en'; // Default language
+
+        // --- STATIC ENGLISH FOOTER CONTENT (WILL NOT BE TRANSLATED) ---
+        const ENGLISH_FOOTER = {
+            developer: 'Developed by Jaimon Mathew',
+            footer: '©JL Technologies | Cochin'
+        };
+
+        // Data structure for dynamically generating the check cards
+        const checksData = [
+            { key: 'eyes', icon: 'fa-solid fa-eye', color: 'text-yellow-400', cardClass: 'card-eye' },
+            { key: 'ears', icon: 'fa-solid fa-ear-listen', color: 'text-teal-400', cardClass: 'card-ear' },
+            { key: 'heart', icon: 'fa-solid fa-heart-pulse', color: 'text-red-500', cardClass: 'card-heart' },
+            { key: 'brain', icon: 'fa-solid fa-brain', color: 'text-indigo-400', cardClass: 'card-brain' },
+            { key: 'legs', icon: 'fa-solid fa-person-walking', color: 'text-lime-400', cardClass: 'card-legs' },
+            { key: 'hands', icon: 'fa-solid fa-hands', color: 'text-orange-400', cardClass: 'card-hands' },
+            { key: 'teeth', icon: 'fa-solid fa-tooth', color: 'text-sky-400', cardClass: 'card-teeth' },
+        ];
+
+
+        // --- TRANSLATION DATA ---
+        const translations = {
+            'en': {
+                'title': 'Self-Assessment',
+                'subtitle': 'Quick checks for key body functions. Remember, these are not substitutes for a doctor\'s visit!',
+                'disclaimer_title': 'Important Medical Disclaimer',
+                'disclaimer_text': 'These checks are for general awareness only. If you have concerns about your health, please consult a qualified healthcare professional immediately.',
+                'button_show': 'Show Checks',
+                'button_hide': 'Hide Checks',
+                'result_check_preamble': 'Result Check',
+                'eyes': 'Eye & Vision Function',
+                'ears': 'Ear & Hearing Function',
+                'heart': 'Heart & Arterial Health',
+                'brain': 'Brain & Cognitive Function',
+                'legs': 'Legs & Core Function',
+                'hands': 'Hands & Fine Motor Skills',
+                'teeth': 'Teeth & Oral Health',
+
+                'eyes_h3_1': 'The Near Vision Test',
+                'eyes_li_1_1': 'Hold a book or magazine at a normal reading distance.',
+                'eyes_li_1_2': 'Cover one eye and read a short passage, noting any blurriness or difficulty.',
+                'eyes_li_1_3': 'Repeat with the other eye.',
+                'eyes_check_1': 'If reading material is blurry at a normal distance, or if one eye struggles more than the other, consult an eye doctor.',
+                'eyes_h3_2': 'Amsler Grid Check',
+                'eyes_li_2_1': '(Requires a printed Amsler Grid, available online.)',
+                'eyes_li_2_2': 'Cover one eye and focus on the center dot.',
+                'eyes_check_2': 'If any lines appear wavy, distorted, or missing, seek immediate medical advice, as this can be a sign of macular degeneration.',
+                
+                'ears_h3_1': 'Background Noise Assessment',
+                'ears_li_1_1': 'Pay close attention to conversations in noisy environments (e.g., a restaurant or crowded room).',
+                'ears_check_1': 'If you find it significantly harder to distinguish speech from background noise than you used to, it may indicate hearing loss.',
+                'ears_h3_2': 'Volume Check',
+                'ears_li_2_1': 'Note the volume level you typically set on your phone, TV, or car radio.',
+                'ears_check_2': 'If you are consistently and gradually increasing the volume over time to hear clearly, schedule a hearing test.',
+
+                'heart_h3_1': 'Flexibility (Arterial Stiffness Indicator)',
+                'heart_li_1_1': 'Sit on the floor with your legs straight out in front of you.',
+                'heart_li_1_2': 'Slowly bend forward from your hips, reaching as far as you can towards your toes.',
+                'heart_check_1': 'Studies suggest that the ability to reach or reach past your toes correlates with overall arterial flexibility. Stiffness may warrant a discussion with your doctor.',
+                'heart_h3_2': 'Resting Heart Rate Check',
+                'heart_li_2_1': 'After resting for 10 minutes, take your pulse (radial or carotid) and count beats for 30 seconds, then multiply by two.',
+                'heart_check_2': 'A normal resting rate is typically 60 to 100 beats per minute. Consult a doctor if your rate is consistently outside this range or if you experience palpitations.',
+
+                'brain_h3_1': 'The Clock Drawing Task',
+                'brain_li_1_1': 'On a blank piece of paper, draw a circular analog clock face showing all 12 numbers.',
+                'brain_li_1_2': 'Draw the hands showing a specific time, like "4:03".',
+                'brain_check_1': 'This standard test assesses executive function, concentration, and planning. Difficulty with spacing the numbers or setting the time may indicate cognitive deficit.',
+                'brain_h3_2': 'Verbal Fluency / Word Retrieval',
+                'brain_li_2_1': 'Ask yourself to name a set of things that aren\'t common (e.g., name three types of African animals).',
+                'brain_check_2': 'If you routinely feel like words are "on the tip of your tongue" (more than just occasional forgetfulness), it may be worth monitoring language and memory functions.',
+
+                'legs_h3_1': 'Sit-to-Stand Test (Hip Flexor Strength)',
+                'legs_li_1_1': 'Sit on a sturdy chair with feet hip-width apart and arms crossed or held straight out.',
+                'legs_li_1_2': 'Stand up slowly without using your hands. Sit back down slowly.',
+                'legs_check_1': 'Inability to stand up without using hands or difficulty performing 10-30 repetitions suggests weakness in hip flexors, increasing fall risk.',
+                'legs_h3_2': 'Balance Check (Walking)',
+                'legs_li_2_1': 'Walk normally across a room, and then try walking heel-to-toe in a straight line (like a sobriety test).',
+                'legs_check_2': 'Significant wobbling or inability to perform a heel-to-toe walk suggests potential issues with balance, coordination, or neurological function.',
+
+                'hands_h3_1': 'Finger Tapping Test',
+                'hands_li_1_1': 'Place one hand palm-down on a flat surface.',
+                'hands_li_1_2': 'Tap your index finger quickly and repeatedly against the surface for 10 seconds. Try to maintain rhythm and speed.',
+                'hands_li_1_3': 'Repeat with the other hand.',
+                'hands_check_1': 'Noticeable slowing, stiffness, or difficulty maintaining rhythm compared to your usual ability or between your two hands can be a sign of motor dysfunction.',
+                'hands_h3_2': 'Cranial Nerve Check (V)',
+                'hands_li_2_1': 'Clench your teeth tightly, feeling the muscles of your jaw.',
+                'hands_check_2': 'If you feel significant weakness or asymmetry when chewing or biting down, it may indicate issues with the trigeminal nerve.',
+
+                'teeth_h3_1': 'Tongue/Teeth Marks Check',
+                'teeth_li_1_1': 'First thing in the morning, stick out your tongue and look closely in the mirror.',
+                'teeth_check_1': 'If you consistently see scalloped edges or distinct teeth marks on your tongue, it might indicate nighttime teeth grinding (bruxism) or potential airway blockages during sleep, which should be checked by a dentist.',
+                'teeth_h3_2': 'Gum & Tissue Color Check',
+                'teeth_li_2_1': 'Pull down your lower eyelid gently and examine the color of the tissue inside.',
+                'teeth_check_2': 'If the tissue is very pale white or light pink instead of a healthy pink, it could potentially be a sign of anemia, which warrants a checkup.',
+            },
+            'ml': { // Malayalam
+                'title': 'സ്വയം വിലയിരുത്തൽ ',
+                'subtitle': 'പ്രധാനപ്പെട്ട ശരീര പ്രവർത്തനങ്ങൾക്കായുള്ള ദ്രുത പരിശോധനകൾ. ഒരു ഡോക്ടറെ കാണുന്നതിന് ഇത് പകരമാവില്ല!',
+                'disclaimer_title': 'പ്രധാനപ്പെട്ട മെഡിക്കൽ നിരാകരണം',
+                'disclaimer_text': 'ഈ പരിശോധനകൾ പൊതുവായ അവബോധത്തിനുവേണ്ടി മാത്രമാണ്. നിങ്ങളുടെ ആരോഗ്യത്തെക്കുറിച്ച് ആശങ്കയുണ്ടെങ്കിൽ, യോഗ്യതയുള്ള ഒരു ആരോഗ്യ വിദഗ്ദ്ധനുമായി ഉടൻ ബന്ധപ്പെടുക.',
+                'button_show': 'പരിശോധനകൾ കാണിക്കുക',
+                'button_hide': 'പരിശോധനകൾ മറയ്ക്കുക',
+                'result_check_preamble': 'ഫലം പരിശോധിക്കുക',
+                'eyes': 'കണ്ണ്, കാഴ്ച ശക്തി',
+                'ears': 'ചെവി, കേൾവി ശക്തി',
+                'heart': 'ഹൃദയം, ധമനികളുടെ ആരോഗ്യം',
+                'brain': 'മസ്തിഷ്കം, വൈജ്ഞാനിക പ്രവർത്തനം',
+                'legs': 'കാലുകൾ, പ്രധാന പ്രവർത്തനം',
+                'hands': 'കൈകൾ, സൂക്ഷ്മ മോട്ടോർ കഴിവുകൾ',
+                'teeth': 'പല്ലുകൾ, വാക്കാലുള്ള ആരോഗ്യം',
+
+                'eyes_h3_1': 'അടുത്തുള്ള കാഴ്ച പരിശോധന',
+                'eyes_li_1_1': 'സാധാരണ വായനാ ദൂരത്തിൽ ഒരു പുസ്തകമോ മാസികയോ പിടിക്കുക.',
+                'eyes_li_1_2': 'ഒരു കണ്ണ് അടച്ച് ഒരു ചെറിയ ഭാഗം വായിക്കുക, മങ്ങലോ ബുദ്ധിമുട്ടോ ഉണ്ടോയെന്ന് ശ്രദ്ധിക്കുക.',
+                'eyes_li_1_3': 'മറ്റേ കണ്ണും ഉപയോഗിച്ച് ആവർത്തിക്കുക.',
+                'eyes_check_1': 'സാധാരണ ദൂരത്തിൽ വായനാ സാമഗ്രികൾ മങ്ങുകയാണെങ്കിൽ, അല്ലെങ്കിൽ ഒരു കണ്ണിന് മറ്റേതിനേക്കാൾ കൂടുതൽ ബുദ്ധിമുട്ടുണ്ടെങ്കിൽ, ഒരു നേത്ര ഡോക്ടറെ സമീപിക്കുക.',
+                'eyes_h3_2': 'ആംസ്ലർ ഗ്രിഡ് പരിശോധന',
+                'eyes_li_2_1': '(ഓൺലൈനിൽ ലഭ്യമായ ഒരു അംസ്ലർ ഗ്രിഡ് ആവശ്യമാണ്.)',
+                'eyes_li_2_2': 'ഒരു കണ്ണ് അടച്ച് മധ്യഭാഗത്തെ ഡോട്ടിൽ ശ്രദ്ധ കേന്ദ്രീകരിക്കുക.',
+                'eyes_check_2': 'ഏതെങ്കിലും വരകൾ വളഞ്ഞതോ, വികലമായതോ, നഷ്ടപ്പെട്ടതോ ആയി തോന്നുന്നുവെങ്കിൽ, ഉടൻ വൈദ്യോപദേശം തേടുക, കാരണം ഇത് മാക്യുലാർ ഡീജനറേഷന്റെ ലക്ഷണമാകാം.',
+
+                'ears_h3_1': 'പശ്ചാത്തല ശബ്ദ വിലയിരുത്തൽ',
+                'ears_li_1_1': 'ശബ്ദായമാനമായ ചുറ്റുപാടുകളിലെ സംഭാഷണങ്ങളിൽ (ഉദാഹരണത്തിന്, ഒരു റെസ്റ്റോറന്റ് അല്ലെങ്കിൽ തിരക്കുള്ള മുറി) ശ്രദ്ധിക്കുക.',
+                'ears_check_1': 'പശ്ചാത്തല ശബ്ദത്തിൽ നിന്ന് സംസാരം വേർതിരിച്ചറിയാൻ മുമ്പത്തേതിനേക്കാൾ വളരെ ബുദ്ധിമുട്ടാണെങ്കിൽ, അത് കേൾവിക്കുറവിനെ സൂചിപ്പിക്കാം.',
+                'ears_h3_2': 'ശബ്ദ നില പരിശോധന',
+                'ears_li_2_1': 'നിങ്ങളുടെ ഫോണിലോ, ടിവിയിലോ, കാർ റേഡിയോയിലോ സാധാരണയായി സജ്ജമാക്കുന്ന ശബ്ദ നില ശ്രദ്ധിക്കുക.',
+                'ears_check_2': 'വ്യക്തമായി കേൾക്കുന്നതിനായി നിങ്ങൾ സ്ഥിരമായി ശബ്ദത്തിന്റെ അളവ് വർദ്ധിപ്പിക്കുകയാണെങ്കിൽ, ഒരു ശ്രവണ പരിശോധനയ്ക്ക് സമയം കണ്ടെത്തുക.',
+                
+                'heart_h3_1': 'വഴക്കം (ധമനികളുടെ കാഠിന്യം സൂചകം)',
+                'heart_li_1_1': 'നിങ്ങളുടെ കാലുകൾ നേരെ മുന്നോട്ട് നീട്ടി തറയിൽ ഇരിക്കുക.',
+                'heart_li_1_2': 'ഇടുപ്പിൽ നിന്ന് സാവധാനം മുന്നോട്ട് കുനിഞ്ഞ്, നിങ്ങളുടെ കാൽവിരലുകളിലേക്ക് എത്താൻ ശ്രമിക്കുക.',
+                'heart_check_1': 'നിങ്ങളുടെ കാൽവിരലുകളിൽ എത്താനുള്ള കഴിവ് ധമനികളുടെ മൊത്തത്തിലുള്ള വഴക്കവുമായി ബന്ധപ്പെട്ടിരിക്കുന്നുവെന്ന് പഠനങ്ങൾ സൂചിപ്പിക്കുന്നു. കാഠിന്യം ഡോക്ടറുമായി ചർച്ചചെയ്യേണ്ടതുണ്ട്.',
+                'heart_h3_2': 'വിശ്രമ വേളയിലെ ഹൃദയമിടിപ്പ് പരിശോധന',
+                'heart_li_2_1': '10 മിനിറ്റ് വിശ്രമിച്ച ശേഷം, നിങ്ങളുടെ പൾസ് എടുത്ത് (റേഡിയൽ അല്ലെങ്കിൽ കരോട്ടിഡ്) 30 സെക്കൻഡ് നേരത്തേക്ക് എണ്ണുക, തുടർന്ന് രണ്ടുകൊണ്ട് ഗുണിക്കുക.',
+                'heart_check_2': 'സാധാരണ വിശ്രമ വേളയിലെ ഹൃദയമിടിപ്പ് ഒരു മിനിറ്റിൽ 60 മുതൽ 100 ​​വരെയാണ്. നിങ്ങളുടെ നിരക്ക് സ്ഥിരമായി ഈ പരിധിക്ക് പുറത്താണെങ്കിൽ അല്ലെങ്കിൽ നിങ്ങൾക്ക് നെഞ്ചിടിപ്പ് അനുഭവപ്പെടുകയാണെങ്കിൽ ഡോക്ടറെ സമീപിക്കുക.',
+
+                'brain_h3_1': 'ക്ലോക്ക് ഡ്രോയിംഗ് ടാസ്ക്',
+                'brain_li_1_1': 'ഒരു വെള്ളക്കടലാസിൽ, 12 അക്കങ്ങളും കാണിക്കുന്ന ഒരു വൃത്താകൃതിയിലുള്ള അനലോഗ് ക്ലോക്ക് മുഖം വരയ്ക്കുക.',
+                'brain_li_1_2': '"4:03" പോലുള്ള ഒരു പ്രത്യേക സമയം കാണിക്കുന്ന കൈകൾ വരയ്ക്കുക.',
+                'brain_check_1': 'ഈ സാധാരണ പരിശോധന എക്സിക്യൂട്ടീവ് ഫംഗ്ഷൻ, ഏകാഗ്രത, ആസൂത്രണം എന്നിവ വിലയിരുത്തുന്നു. അക്കങ്ങൾക്കിടയിൽ ഇടം നൽകുന്നതിലോ സമയം സജ്ജമാക്കുന്നതിലോ ഉള്ള ബുദ്ധിമുട്ട് വൈജ്ഞാനിക കുറവ് സൂചിപ്പിക്കാം.',
+                'brain_h3_2': 'വാക്കാലുള്ള ഒഴുക്ക് / വാക്ക് വീണ്ടെടുക്കൽ',
+                'brain_li_2_1': 'സാധാരണയല്ലാത്ത ഒരു കൂട്ടം കാര്യങ്ങൾക്ക് പേര് നൽകാൻ സ്വയം ആവശ്യപ്പെടുക (ഉദാഹരണത്തിന്, മൂന്ന് തരം ആഫ്രിക്കൻ മൃഗങ്ങളുടെ പേര് പറയുക).',
+                'brain_check_2': 'നിങ്ങളുടെ നാവിന്റെ അറ്റത്ത് വാക്കുകൾ ഉണ്ടെന്ന് നിങ്ങൾക്ക് പതിവായി തോന്നുന്നുവെങ്കിൽ, ഭാഷയും മെമ്മറി പ്രവർത്തനങ്ങളും നിരീക്ഷിക്കുന്നത് മൂല്യവത്താണ്.',
+
+                'legs_h3_1': 'ഇരുന്നിടത്തു നിന്ന് എഴുന്നേൽക്കുന്ന പരിശോധന (ഹിപ് ഫ്ലെക്സർ ശക്തി)',
+                'legs_li_1_1': 'പാദങ്ങൾ ഇടുപ്പ് വീതിയിൽ അകറ്റി, കൈകൾ കെട്ടിപ്പിടിച്ചോ നേരെ വെച്ചോ ഒരു ഉറപ്പുള്ള കസേരയിൽ ഇരിക്കുക.',
+                'legs_li_1_2': 'കൈകൾ ഉപയോഗിക്കാതെ സാവധാനം എഴുന്നേൽക്കുക. സാവധാനം തിരികെ ഇരിക്കുക.',
+                'legs_check_1': 'കൈകൾ ഉപയോഗിക്കാതെ എഴുന്നേൽക്കാൻ കഴിയുന്നില്ലെങ്കിലോ 10-30 തവണ ആവർത്തിക്കാൻ ബുദ്ധിമുട്ടുണ്ടെങ്കിലോ ഹിപ് ഫ്ലെക്സറുകളിൽ ബലഹീനതയുണ്ടെന്ന് സൂചിപ്പിക്കുന്നു, ഇത് വീഴ്ചയ്ക്കുള്ള സാധ്യത വർദ്ധിപ്പിക്കുന്നു.',
+                'legs_h3_2': 'ബാലൻസ് പരിശോധന (നടത്തം)',
+                'legs_li_2_1': 'ഒരു മുറിയിലൂടെ സാധാരണയായി നടക്കുക, തുടർന്ന് നേർരേഖയിൽ ഉപ്പൂറ്റി മുതൽ കാൽവിരൽ വരെ നടക്കാൻ ശ്രമിക്കുക (മദ്യപാന പരിശോധന പോലെ).',
+                'legs_check_2': 'ശ്രദ്ധേയമായ ആട്ടം അല്ലെങ്കിൽ ഉപ്പൂറ്റി മുതൽ കാൽവിരൽ വരെയുള്ള നടത്തം നടത്താൻ കഴിയാത്തത് ബാലൻസ്, ഏകോപനം, അല്ലെങ്കിൽ നാഡീവ്യൂഹത്തിന്റെ പ്രവർത്തനം എന്നിവയിലെ സാധ്യതയുള്ള പ്രശ്നങ്ങളെ സൂചിപ്പിക്കുന്നു.',
+
+                'hands_h3_1': 'വിരൽ തട്ടുന്ന പരിശോധന',
+                'hands_li_1_1': 'ഒരു കൈപ്പത്തി പരന്ന പ്രതലത്തിൽ വയ്ക്കുക.',
+                'hands_li_1_2': 'നിങ്ങളുടെ ചൂണ്ടുവിരൽ വേഗത്തിലും ആവർത്തിച്ചും പ്രതലത്തിൽ 10 സെക്കൻഡ് നേരത്തേക്ക് തട്ടുക. താളവും വേഗതയും നിലനിർത്താൻ ശ്രമിക്കുക.',
+                'hands_li_1_3': 'മറ്റേ കൈകൊണ്ട് ആവർത്തിക്കുക.',
+                'hands_check_1': 'നിങ്ങളുടെ സാധാരണ കഴിവുമായി താരതമ്യം ചെയ്യുമ്പോൾ വേഗത കുറയുന്നതോ, കാഠിന്യമോ, താളം നിലനിർത്താനുള്ള ബുദ്ധിമുട്ടോ മോട്ടോർ പ്രവർത്തനത്തിലെ തകരാറിന്റെ ലക്ഷണമാകാം.',
+                'hands_h3_2': 'കപാല നാഡി പരിശോധന (V)',
+                'hands_li_2_1': 'നിങ്ങളുടെ താടിയെല്ലിലെ പേശികൾ അനുഭവപ്പെട്ടുകൊണ്ട് പല്ലുകൾ മുറുക്കുക.',
+                'hands_check_2': 'ചവയ്ക്കുമ്പോഴോ കടിക്കുമ്പോഴോ നിങ്ങൾക്ക് കാര്യമായ ബലഹീനതയോ അസമത്വമോ തോന്നുന്നുവെങ്കിൽ, ഇത് ട്രൈജമിനൽ നാഡിയിലെ പ്രശ്നങ്ങളെ സൂചിപ്പിക്കാം.',
+
+                'teeth_h3_1': 'നാവ് / പല്ലുകളുടെ അടയാളങ്ങൾ പരിശോധിക്കുക',
+                'teeth_li_1_1': 'രാവിലെ ആദ്യം, നിങ്ങളുടെ നാവ് പുറത്തേക്ക് നീട്ടി കണ്ണാടിയിൽ ശ്രദ്ധിച്ച് നോക്കുക.',
+                'teeth_check_1': 'നിങ്ങളുടെ നാവിൽ പല്ലുകളുടെ വ്യക്തമായ അടയാളങ്ങൾ സ്ഥിരമായി കാണുന്നുവെങ്കിൽ, അത് രാത്രിയിൽ പല്ല് കടിക്കുന്നതിനോ (ബ്രക്സിസം) അല്ലെങ്കിൽ ഉറക്കത്തിൽ എയർവേ തടസ്സങ്ങൾക്കോ ​​സൂചന നൽകാം, ഇത് ഒരു ദന്തഡോക്ടറെക്കൊണ്ട് പരിശോധിക്കണം.',
+                'teeth_h3_2': 'മോണയുടെയും ടിഷ്യുവിന്റെയും നിറം പരിശോധിക്കുക',
+                'teeth_li_2_1': 'നിങ്ങളുടെ താഴത്തെ കണ്പോള സ au മ്യമായി താഴേക്ക് വലിച്ചിട്ട് അകത്തെ ടിഷ്യുവിന്റെ നിറം പരിശോധിക്കുക.',
+                'teeth_check_2': 'ടിഷ്യു ആരോഗ്യകരമായ പിങ്ക് നിറത്തിനുപകരമായി വളരെ ഇളം വെള്ളയോ ഇളം പിങ്കോ ആണെങ്കിൽ, അത് വിളർച്ചയുടെ (അനീമിയ) ലക്ഷണമാകാം, ഇത് ഒരു പരിശോധനയ്ക്ക് അർഹമാണ്.',
+            },
+            'ta': { // Tamil (Simplified)
+                'title': 'சுய மதிப்பீட்டு மையம்',
+                'subtitle': 'முக்கிய உடல் செயல்பாடுகளுக்கான விரைவான சோதனைகள். இவை மருத்துவரை சந்திப்பதற்கு மாற்றாகாது என்பதை நினைவில் கொள்க!',
+                'disclaimer_title': 'முக்கிய மருத்துவ மறுப்பு',
+                'disclaimer_text': 'இந்தச் சோதனைகள் பொதுவான விழிப்புணர்விற்காக மட்டுமே. உங்கள் உடல்நலம் குறித்து உங்களுக்கு கவலைகள் இருந்தால், உடனடியாக தகுதியான சுகாதார நிபுணரை அணுகவும்.',
+                'button_show': 'சோதனைகளைக் காட்டு',
+                'button_hide': 'சோதனைகளை மறை',
+                'result_check_preamble': 'முடிவு சரிபார்ப்பு',
+                'eyes': 'கண் மற்றும் பார்வை செயல்பாடு',
+                'ears': 'காது மற்றும் செவிப்புலன் செயல்பாடு',
+                'heart': 'இதயம் மற்றும் தமனி ஆரோக்கியம்',
+                'brain': 'மூளை மற்றும் அறிவாற்றல் செயல்பாடு',
+                'legs': 'கால்கள் மற்றும் மைய செயல்பாடு',
+                'hands': 'கைகள் மற்றும் நுண்ணிய மோட்டார் திறன்',
+                'teeth': 'பற்கள் மற்றும் வாய்வழி ஆரோக்கியம்',
+
+                'eyes_h3_1': 'அருகில் உள்ள பார்வை சோதனை',
+                'eyes_li_1_1': 'ஒரு புத்தகத்தையோ அல்லது பத்திரிகையையோ சாதாரண வாசிப்பு தூரத்தில் பிடிக்கவும்.',
+                'eyes_li_1_2': 'ஒரு கண்ணை மூடி, மங்கல்தன்மை அல்லது சிரமத்தை கவனித்து ஒரு சிறிய பத்தியைப் படிக்கவும்.',
+                'eyes_li_1_3': 'மற்றொரு கண்ணுடன் மீண்டும் செய்யவும்.',
+                'eyes_check_1': 'சாதாரண தூரத்தில் வாசிப்புப் பொருள் மங்கலாக இருந்தால், அல்லது ஒரு கண் மற்றொன்றை விட அதிகமாக சிரமப்பட்டால், கண் மருத்துவரை அணுகவும்.',
+                'eyes_h3_2': 'ஆம்ஸ்லர் கட்டம் சோதனை',
+                'eyes_li_2_1': '(ஆன்லைனில் கிடைக்கும் அச்சிடப்பட்ட ஆம்ஸ்லர் கட்டம் தேவை.)',
+                'eyes_li_2_2': 'ஒரு கண்ணை மூடி மையப் புள்ளியில் கவனம் செலுத்தவும்.',
+                'eyes_check_2': 'ஏதேனும் கோடுகள் அலை அலையாகவோ, சிதைந்ததாகவோ, அல்லது காணாமல் போனாலோ, உடனடியாக மருத்துவ ஆலோசனையைப் பெறவும், ஏனெனில் இது விழித்திரை சிதைவின் அறிகுறியாக இருக்கலாம்.',
+
+                'ears_h3_1': 'பின்னணி இரைச்சல் மதிப்பீடு',
+                'ears_li_1_1': 'சத்தமில்லாத சூழல்களில் (எ.கா. ஒரு உணவகம் அல்லது கூட்டமான அறை) உரையாடல்களை கவனமாக கவனிக்கவும்.',
+                'ears_check_1': 'நீங்கள் முன்பு இருந்ததை விட பின்னணி இரைச்சலில் இருந்து பேச்சைப் பிரித்தறிவது கணிசமாகக் கடினமாக இருந்தால், அது செவித்திறன் இழப்பைக் குறிக்கலாம்.',
+                'ears_h3_2': 'ஒலி அளவு சோதனை',
+                'ears_li_2_1': 'உங்கள் ஃபோன், டிவி அல்லது கார் ரேடியோவில் நீங்கள் பொதுவாக அமைக்கும் ஒலி அளவைக் கவனிக்கவும்.',
+                'ears_check_2': 'தெளிவாகக் கேட்க காலப்போக்கில் தொடர்ந்து ஒலி அளவை அதிகரித்தால், செவித்திறன் சோதனையை திட்டமிடுங்கள்.',
+
+                'heart_h3_1': 'நெகிழ்வுத்தன்மை (தமனி விறைப்பு காட்டி)',
+                'heart_li_1_1': 'உங்கள் கால்களை நேராக நீட்டி தரையில் உட்காரவும்.',
+                'heart_li_1_2': 'உங்கள் இடுப்பிலிருந்து மெதுவாக முன்னோக்கி வளைந்து, உங்கள் கால்விரல்களை நோக்கி எவ்வளவு தூரம் முடியுமோ அவ்வளவு தூரம் அடையவும்.',
+                'heart_check_1': 'உங்கள் கால்விரல்களை அடையவோ அல்லது கடந்து செல்லவோ உள்ள திறன் ஒட்டுமொத்த தமனி நெகிழ்வுத்தன்மையுடன் தொடர்புடையது என்று ஆய்வுகள் தெரிவிக்கின்றன. விறைப்பு உங்கள் மருத்துவருடன் ஒரு விவாதத்தை தூண்டலாம்.',
+                'heart_h3_2': 'ஓய்வு இதயத் துடிப்பு சோதனை',
+                'heart_li_2_1': '10 நிமிடங்கள் ஓய்வெடுத்த பிறகு, உங்கள் நாடித்துடிப்பை (ரேடியல் அல்லது கரோடிட்) எடுத்து 30 வினாடிகளுக்கு எண்ணி, பின்னர் இரண்டால் பெருக்கவும்.',
+                'heart_check_2': 'ஒரு சாதாரண ஓய்வு விகிதம் பொதுவாக நிமிடத்திற்கு 60 முதல் 100 துடிப்புகள் ஆகும். உங்கள் விகிதம் தொடர்ந்து இந்த வரம்பிற்கு வெளியே இருந்தால் அல்லது உங்களுக்கு படபடப்பு ஏற்பட்டால் மருத்துவரை அணுகவும்.',
+
+                'brain_h3_1': 'கடிகாரம் வரையும் பணி',
+                'brain_li_1_1': 'வெற்று காகிதத்தில், 12 எண்களையும் காட்டும் வட்ட அனலாக் கடிகார முகத்தை வரையவும்.',
+                'brain_li_1_2': '"4:03" போன்ற ஒரு குறிப்பிட்ட நேரத்தைக் காட்டும் கைகளை வரையவும்.',
+                'brain_check_1': 'இந்த நிலையான சோதனை நிர்வாக செயல்பாடு, செறிவு மற்றும் திட்டமிடல் ஆகியவற்றை மதிப்பிடுகிறது. எண்களை இடைவெளி விடுவதில் அல்லது நேரத்தை அமைப்பதில் சிரமம் அறிவாற்றல் குறைபாட்டைக் குறிக்கலாம்.',
+                'brain_h3_2': 'வாய்மொழி சரளம் / வார்த்தை மீட்டெடுப்பு',
+                'brain_li_2_1': 'சாதாரணமில்லாத ஒரு தொகுப்புப் பெயர்களைக் குறிப்பிட உங்களைக் கேளுங்கள் (எ.கா. மூன்று வகையான ஆப்பிரிக்க விலங்குகளின் பெயரைக் கூறவும்).',
+                'brain_check_2': 'வழக்கமான மறதியை விட, வார்த்தைகள் உங்கள் "நாக்கின் நுனியில்" இருப்பதாக நீங்கள் வழக்கமாக உணர்ந்தால், மொழி மற்றும் நினைவாற்றல் செயல்பாடுகளை கண்காணிப்பது மதிப்பு.',
+
+                'legs_h3_1': 'உட்கார்ந்து-நிற்கும் சோதனை (இடுப்பு நெகிழ்வு சக்தி)',
+                'legs_li_1_1': 'கால்களை இடுப்பு அகலத்தில் பிரித்து, கைகளை கட்டியபடியோ அல்லது நேராக வெளியே பிடித்தோ ஒரு உறுதியான நாற்காலியில் உட்காரவும்.',
+                'legs_li_1_2': 'கைகளைப் பயன்படுத்தாமல் மெதுவாக எழுந்து நிற்கவும். மெதுவாக மீண்டும் உட்காரவும்.',
+                'legs_check_1': 'கைகளைப் பயன்படுத்தாமல் எழுந்து நிற்க இயலாமை அல்லது 10-30 முறை மீண்டும் செய்வதில் சிரமம் இடுப்பு நெகிழ்வு பலவீனத்தை சுட்டிக்காட்டுகிறது, இது வீழ்ச்சி அபாயத்தை அதிகரிக்கிறது.',
+                'legs_h3_2': 'சமநிலை சோதனை (நடை)',
+                'legs_li_2_1': 'ஒரு அறை முழுவதும் சாதாரணமாக நடந்து செல்லவும், பின்னர் குதிகால் முதல் கால்விரல் வரை ஒரு நேர் கோட்டில் நடக்க முயற்சிக்கவும் (ஒரு புத்திசாலித்தனமான சோதனை போல).',
+                'legs_check_2': 'கணிசமான தடுமாற்றம் அல்லது குதிகால் முதல் கால்விரல் வரை நடக்க இயலாமை சமநிலை, ஒருங்கிணைப்பு அல்லது நரம்பியல் செயல்பாடுகளில் உள்ள சாத்தியமான சிக்கல்களைக் குறிக்கிறது.',
+
+                'hands_h3_1': 'விரல் தட்டும் சோதனை',
+                'hands_li_1_1': 'ஒரு உள்ளங்கையை ஒரு தட்டையான மேற்பரப்பில் வைக்கவும்.',
+                'hands_li_1_2': 'உங்கள் ஆள்காட்டி விரலை 10 வினாடிகளுக்கு விரைவாகவும் மீண்டும் மீண்டும் மேற்பரப்பில் தட்டவும். தாளம் மற்றும் வேகத்தை பராமரிக்க முயற்சிக்கவும்.',
+                'hands_li_1_3': 'மற்றொரு கையுடன் மீண்டும் செய்யவும்.',
+                'hands_check_1': 'உங்கள் வழக்கமான திறனுடன் அல்லது உங்கள் இரு கைகளுக்கும் இடையில் ஒப்பிடுகையில் கவனிக்கத்தக்க மந்தநிலை, விறைப்பு அல்லது தாளத்தை பராமரிப்பதில் சிரமம் மோட்டார் செயலிழப்பின் அறிகுறியாக இருக்கலாம்.',
+                'hands_h3_2': 'கபால நரம்பு சோதனை (V)',
+                'hands_li_2_1': 'உங்கள் தாடையின் தசைகளை உணர்ந்து உங்கள் பற்களை இறுக்கமாக கடிக்கவும்.',
+                'hands_check_2': 'மெல்லும்போது அல்லது கடிக்கும்போது உங்களுக்கு குறிப்பிடத்தக்க பலவீனம் அல்லது சமச்சீரற்ற தன்மை ஏற்பட்டால், அது ட்ரைஜீமினல் நரம்பில் உள்ள சிக்கல்களைக் குறிக்கலாம்.',
+
+                'teeth_h3_1': 'நாக்கு/பல் அடையாளங்கள் சோதனை',
+                'teeth_li_1_1': 'காலையில் முதலில், உங்கள் நாக்கை வெளியே நீட்டி கண்ணாடியில் உற்று நோக்கவும்.',
+                'teeth_check_1': 'உங்கள் நாக்கில் ஸ்காலோப் செய்யப்பட்ட ஓரங்கள் அல்லது தெளிவான பல் அடையாளங்களை நீங்கள் தொடர்ந்து கண்டால், அது இரவில் பல் அரைத்தல் (ப்ரூக்ஸிசம்) அல்லது தூக்கத்தின் போது ஏர்வே அடைப்புகளைக் குறிக்கலாம், இது பல் மருத்துவரிடம் பரிசோதிக்கப்பட வேண்டும்.',
+                'teeth_h3_2': 'ஈறு மற்றும் திசு நிற சோதனை',
+                'teeth_li_2_1': 'உங்கள் கீழ் கண்ணிமை மெதுவாக கீழே இழுத்து உள்ளே உள்ள திசுவின் நிறத்தை ஆராயவும்.',
+                'teeth_check_2': 'திசு ஆரோக்கியமான இளஞ்சிவப்பு நிறத்திற்கு பதிலாக மிகவும் வெளிர் வெள்ளை அல்லது வெளிர் இளஞ்சிவப்பு நிறத்தில் இருந்தால், அது இரத்த சோகையின் அறிகுறியாக இருக்கலாம், இது ஒரு பரிசோதனைக்கு உத்தரவாதம் அளிக்கிறது.',
+            },
+            'hi': { // Hindi
+                'title': 'स्व-मूल्यांकन केंद्र',
+                'subtitle': 'मुख्य शारीरिक कार्यों के लिए त्वरित जाँच। याद रखें, ये डॉक्टर से मिलने का विकल्प नहीं हैं!',
+                'disclaimer_title': 'महत्वपूर्ण चिकित्सा अस्वीकरण',
+                'disclaimer_text': 'ये जाँच केवल सामान्य जागरूकता के लिए हैं। यदि आपको अपने स्वास्थ्य के बारे में चिंता है, तो कृपया तुरंत एक योग्य स्वास्थ्य देखभाल पेशेवर से परामर्श लें।',
+                'button_show': 'जाँच दिखाएँ',
+                'button_hide': 'जाँच छुपाएँ',
+                'result_check_preamble': 'परिणाम जाँच',
+                'eyes': 'आँख और दृष्टि कार्य',
+                'ears': 'कान और श्रवण कार्य',
+                'heart': 'हृदय और धमनी स्वास्थ्य',
+                'brain': 'मस्तिष्क और संज्ञानात्मक कार्य',
+                'legs': 'पैर और कोर कार्य',
+                'hands': 'हाथ और बढ़िया मोटर कौशल',
+                'teeth': 'दांत और मौखिक स्वास्थ्य',
+
+                'eyes_h3_1': 'निकट दृष्टि परीक्षण',
+                'eyes_li_1_1': 'एक सामान्य पढ़ने की दूरी पर एक किताब या पत्रिका पकड़ें।',
+                'eyes_li_1_2': 'एक आंख बंद करें और धुंधलापन या कठिनाई को ध्यान में रखते हुए एक छोटा सा अंश पढ़ें।',
+                'eyes_li_1_3': 'दूसरी आंख से दोहराएं।',
+                'eyes_check_1': 'यदि सामान्य दूरी पर पढ़ने की सामग्री धुंधली है, या यदि एक आंख दूसरे की तुलना में अधिक संघर्ष करती है, तो नेत्र चिकित्सक से परामर्श करें।',
+                'eyes_h3_2': 'एम्सलर ग्रिड जाँच',
+                'eyes_li_2_1': '(एक मुद्रित एम्सलर ग्रिड की आवश्यकता है, जो ऑनलाइन उपलब्ध है।)',
+                'eyes_li_2_2': 'एक आँख बंद करें और केंद्र बिंदु पर ध्यान केंद्रित करें।',
+                'eyes_check_2': 'यदि कोई रेखा टेढ़ी, विकृत, या गायब दिखाई देती है, तो तुरंत चिकित्सा सलाह लें, क्योंकि यह धब्बेदार अध: पतन (macular degeneration) का संकेत हो सकता है।',
+                
+                'ears_h3_1': 'पृष्ठभूमि शोर मूल्यांकन',
+                'ears_li_1_1': 'शोरगुल वाले वातावरण (उदाहरण के लिए, एक रेस्तरां या भीड़ भरी कमरा) में बातचीत पर ध्यान दें।',
+                'ears_check_1': 'यदि आपको पृष्ठभूमि के शोर से भाषण को अलग करना पहले की तुलना में काफी कठिन लगता है, तो यह सुनने की क्षमता में कमी का संकेत हो सकता है।',
+                'ears_h3_2': 'वॉल्यूम जाँच',
+                'ears_li_2_1': 'अपने फ़ोन, टीवी या कार रेडियो पर आप आमतौर पर सेट करते हैं वॉल्यूम स्तर पर ध्यान दें।',
+                'ears_check_2': 'यदि आप स्पष्ट रूप से सुनने के लिए समय के साथ लगातार वॉल्यूम बढ़ा रहे हैं, तो सुनने का परीक्षण निर्धारित करें।',
+
+                'heart_h3_1': 'लचीलापन (धमनी कठोरता संकेतक)',
+                'heart_li_1_1': 'अपने पैरों को अपने सामने सीधा करके फर्श पर बैठें।',
+                'heart_li_1_2': 'धीरे-धीरे अपने कूल्हों से आगे झुकें, और जहाँ तक आप अपने पैर की उंगलियों तक पहुँच सकते हैं, वहाँ तक पहुँचने का प्रयास करें।',
+                'heart_check_1': 'अध्ययन बताते हैं कि आपके पैर की उंगलियों तक पहुँचने या उससे आगे पहुँचने की क्षमता समग्र धमनी लचीलेपन से संबंधित है। कठोरता के लिए डॉक्टर से चर्चा करने की आवश्यकता हो सकती है।',
+                'heart_h3_2': 'आराम करने की हृदय गति की जाँच',
+                'heart_li_2_1': '10 मिनट आराम करने के बाद, अपनी नाड़ी (रेडियल या कैरोटिड) लें और 30 सेकंड के लिए धड़कनों को गिनें, फिर दो से गुणा करें।',
+                'heart_check_2': 'एक सामान्य आराम दर आमतौर पर 60 से 100 बीट प्रति मिनट होती है। यदि आपकी दर लगातार इस सीमा से बाहर है या यदि आपको धड़कनें महसूस होती हैं तो डॉक्टर से परामर्श करें।',
+
+                'brain_h3_1': 'घड़ी बनाने का कार्य',
+                'brain_li_1_1': 'एक कोरे कागज पर, सभी 12 नंबर दिखाते हुए एक गोलाकार एनालॉग घड़ी का चेहरा बनाएं।',
+                'brain_li_1_2': '"4:03" जैसा एक विशिष्ट समय दिखाते हुए कांटे बनाएं।',
+                'brain_check_1': 'यह मानक परीक्षण कार्यकारी कार्य, एकाग्रता और योजना का आकलन करता है। संख्याओं को अंतराल देने या समय निर्धारित करने में कठिनाई संज्ञानात्मक कमी का संकेत दे सकती है।',
+                'brain_h3_2': 'मौखिक प्रवाह / शब्द पुनर्प्राप्ति',
+                'brain_li_2_1': 'अपने आप से उन चीज़ों के एक सेट का नाम बताने के लिए कहें जो सामान्य नहीं हैं (उदाहरण के लिए, तीन प्रकार के अफ्रीकी जानवरों के नाम बताएँ)।',
+                'brain_check_2': 'यदि आपको नियमित रूप से ऐसा लगता है कि शब्द आपकी "जीभ की नोक पर" हैं (केवल कभी-कभी भूलने की बीमारी से अधिक), तो भाषा और स्मृति कार्यों की निगरानी करना उचित हो सकता है।',
+
+                'legs_h3_1': 'बैठकर-खड़े होने का परीक्षण (हिप फ्लेक्सर शक्ति)',
+                'legs_li_1_1': 'एक मजबूत कुर्सी पर बैठें, पैर कूल्हे की चौड़ाई में अलग हों और हाथ मुड़े हुए या सीधे बाहर पकड़े हों।',
+                'legs_li_1_2': 'अपने हाथों का उपयोग किए बिना धीरे-धीरे खड़े हों। धीरे-धीरे वापस बैठें।',
+                'legs_check_1': 'हाथों का उपयोग किए बिना खड़े होने में असमर्थता या 10-30 पुनरावृत्ति करने में कठिनाई हिप फ्लेक्सर्स में कमजोरी का संकेत देती है, जिससे गिरने का खतरा बढ़ जाता है।',
+                'legs_h3_2': 'संतुलन जाँच (चलना)',
+                'legs_li_2_1': 'एक कमरे में सामान्य रूप से चलें, और फिर एक सीधी रेखा में एड़ी से पैर की उंगली तक चलने का प्रयास करें (एक संयम परीक्षण की तरह)।',
+                'legs_check_2': 'महत्वपूर्ण लड़खड़ाहट या एड़ी से पैर की उंगली तक चलने में असमर्थता संतुलन, समन्वय या न्यूरोलॉजिकल कार्य के साथ संभावित समस्याओं का संकेत देती है।',
+
+                'hands_h3_1': 'उंगली टैपिंग परीक्षण',
+                'hands_li_1_1': 'एक हाथ को हथेली को नीचे करके एक सपाट सतह पर रखें।',
+                'hands_li_1_2': 'अपनी तर्जनी को 10 सेकंड के लिए सतह पर तेज़ी से और बार-बार टैप करें। लय और गति बनाए रखने का प्रयास करें।',
+                'hands_li_1_3': 'दूसरे हाथ से दोहराएं।',
+                'hands_check_1': 'आपकी सामान्य क्षमता की तुलना में या आपके दोनों हाथों के बीच ध्यान देने योग्य धीमापन, कठोरता या लय बनाए रखने में कठिनाई मोटर डिसफंक्शन का संकेत हो सकता है।',
+                'hands_h3_2': 'कपाल तंत्रिका जाँच (V)',
+                'hands_li_2_1': 'अपने जबड़े की मांसपेशियों को महसूस करते हुए अपने दाँत कसकर भींचें।',
+                'hands_check_2': 'यदि आपको चबाते समय या काटते समय महत्वपूर्ण कमजोरी या विषमता महसूस होती है, तो यह ट्राइजेमिनल तंत्रिका के साथ समस्याओं का संकेत दे सकता है।',
+
+                'teeth_h3_1': 'जीभ/दांत के निशान की जाँच',
+                'teeth_li_1_1': 'सुबह सबसे पहले, अपनी जीभ बाहर निकालें और दर्पण में ध्यान से देखें।',
+                'teeth_check_1': 'यदि आप लगातार अपनी जीभ पर स्कैलप्ड किनारों या अलग-अलग दांतों के निशान देखते हैं, तो यह रात में दांत पीसने (ब्रक्सिज्म) या नींद के दौरान संभावित वायुमार्ग रुकावटों का संकेत दे सकता है, जिसकी दंत चिकित्सक द्वारा जाँच की जानी चाहिए।',
+                'teeth_h3_2': 'मसूड़ों और ऊतक के रंग की जाँच',
+                'teeth_li_2_1': 'अपनी निचली पलक को धीरे से नीचे खींचें और अंदर के ऊतक के रंग की जाँच करें।',
+                'teeth_check_2': 'यदि ऊतक एक स्वस्थ गुलाबी के बजाय बहुत पीला सफेद या हल्का गुलाबी है, तो यह एनीमिया का संभावित संकेत हो सकता है, जिसके लिए एक जांच की आवश्यकता होती है।',
+            },
+        };
+
+        // --- CORE APPLICATION LOGIC ---
+
+        /**
+         * Renders all body check cards based on the current language settings.
+         */
+        const renderChecks = () => {
+            const container = document.getElementById('checks-container');
+            const lang = translations[currentLang];
+            container.innerHTML = ''; // Clear previous content
+
+            checksData.forEach(data => {
+                const cardHtml = `
+                    <div class="check-card p-6 rounded-2xl shadow-2xl transition duration-300 transform hover:scale-[1.02] border-t-4 border-${data.color.replace('text-', '')}-500">
+                        <div class="flex items-center space-x-3 mb-4">
+                            <i class="${data.icon} ${data.color} text-4xl"></i>
+                            <h2 class="text-2xl font-bold text-yellow-300">${lang[data.key]}</h2>
+                        </div>
+                        
+                        <!-- Check 1 -->
+                        <h3 class="text-lg font-semibold mt-4 mb-2 text-gray-200">${lang[`${data.key}_h3_1`]}</h3>
+                        <ul class="list-disc ml-5 text-sm text-gray-300 space-y-1">
+                            <li >${lang[`${data.key}_li_1_1`]}</li>
+                            <li >${lang[`${data.key}_li_1_2`]}</li>
+                            <!-- Conditional list item, as not all checks have a third step -->
+                            ${lang[`${data.key}_li_1_3`] ? `<li >${lang[`${data.key}_li_1_3`]}</li>` : ''}
+                        </ul>
+                        <div class="mt-3 p-3 bg-red-900/40 rounded-lg text-sm border-l-4 border-red-500">
+                            <p class="font-bold text-red-200">${lang['result_check_preamble']}:</p>
+                            <p class="text-red-300 mt-1">${lang[`${data.key}_check_1`]}</p>
+                        </div>
+
+                        <!-- Check 2 -->
+                        <h3 class="text-lg font-semibold mt-6 mb-2 text-gray-200">${lang[`${data.key}_h3_2`]}</h3>
+                        <ul class="list-disc ml-5 text-sm text-gray-300 space-y-1">
+                            <li >${lang[`${data.key}_li_2_1`]}</li>
+                            <!-- Conditional list item, as not all checks have a second step here -->
+                            ${lang[`${data.key}_li_2_2`] ? `<li >${lang[`${data.key}_li_2_2`]}</li>` : ''}
+                        </ul>
+                        <div class="mt-3 p-3 bg-red-900/40 rounded-lg text-sm border-l-4 border-red-500">
+                            <p class="font-bold text-red-200">${lang['result_check_preamble']}:</p>
+                            <p class="text-red-300 mt-1">${lang[`${data.key}_check_2`]}</p>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHtml;
+            });
+        };
+
+        /**
+         * Toggles the visibility of the check cards container and updates the button text/style.
+         * @param {HTMLElement} button The button element that was clicked.
+         */
+        window.toggleAllChecks = (button) => {
+            const container = document.getElementById('checks-container');
+            const lang = translations[currentLang];
+            
+            // Check if we are currently hiding (meaning the class is present)
+            const isCurrentlyHidden = container.classList.contains('hidden-checks');
+
+            if (isCurrentlyHidden) {
+                // If hidden, show them
+                container.classList.remove('hidden-checks');
+                button.textContent = lang['button_hide'];
+                // Change style to "active/visible" state
+                button.classList.replace('bg-yellow-500', 'bg-red-500');
+                button.classList.replace('hover:bg-yellow-400', 'hover:bg-red-400');
+            } else {
+                // If shown, hide them
+                container.classList.add('hidden-checks');
+                button.textContent = lang['button_show'];
+                // Change style back to "hidden/inactive" state
+                button.classList.replace('bg-red-500', 'bg-yellow-500');
+                button.classList.replace('hover:bg-red-400', 'hover:bg-yellow-400');
+            }
+        };
+
+        /**
+         * Updates the entire page content to the specified language.
+         * @param {string} newLang The target language code ('en', 'ml', 'ta', 'hi').
+         */
+        window.translatePage = (newLang) => {
+            if (!translations[newLang]) return;
+
+            const lang = translations[newLang];
+
+            // 1. Update the language button highlight
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('ring-4', 'ring-yellow-400');
+            });
+            document.querySelector(`[data-lang="${newLang}"]`).classList.add('ring-4', 'ring-yellow-400');
+
+            // 2. Translate main static elements
+            document.getElementById('main-title').textContent = lang.title;
+            document.getElementById('main-subtitle').textContent = lang.subtitle;
+            document.getElementById('disclaimer-title').textContent = lang.disclaimer_title;
+            document.getElementById('disclaimer-text').textContent = lang.disclaimer_text;
+            
+            // 3. Update Dynamic Content (Cards)
+            currentLang = newLang; // Set the new language first
+            renderChecks(); // Re-render all cards in the new language
+
+            // 4. Update the Toggle Button text
+            const container = document.getElementById('checks-container');
+            const button = document.getElementById('toggle-checks-button');
+            
+            if (container.classList.contains('hidden-checks')) {
+                button.textContent = lang['button_show'];
+            } else {
+                button.textContent = lang['button_hide'];
+            }
+            
+            // 5. Footer (Explicitly keep English text)
+            document.getElementById('developer-text').textContent = ENGLISH_FOOTER.developer;
+            document.getElementById('footer-text').textContent = ENGLISH_FOOTER.footer;
+        };
+
+        /**
+         * Initializes the application on page load.
+         */
+        window.initApp = () => {
+            // Render the cards initially in English (hidden state)
+            renderChecks(); 
+            // Ensure the initial button state is set to "Show Checks" in English
+            translatePage('en');
+        };
+    </script>
+</body>
+</html>
